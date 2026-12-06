@@ -1,7 +1,6 @@
 package main
 
 import (
-	"context"
 	"fmt"
 	"log"
 	"net/http"
@@ -9,6 +8,7 @@ import (
 	"os/signal"
 	"syscall"
 	"time"
+	"context"
 
 	"golang.org/x/time/rate"
 
@@ -24,12 +24,13 @@ func main() {
 	cfg := config.Load()
 
 	db, err := database.New(database.Config{
-		Host:     cfg.DBHost,
-		Port:     cfg.DBPort,
-		User:     cfg.DBUser,
-		Password: cfg.DBPassword,
-		Name:     cfg.DBName,
-		SSLMode:  cfg.DBSSLMode,
+		Host:        cfg.DBHost,
+		Port:        cfg.DBPort,
+		User:        cfg.DBUser,
+		Password:    cfg.DBPassword,
+		Name:        cfg.DBName,
+		SSLMode:     cfg.DBSSLMode,
+		DatabaseURL: cfg.DatabaseURL,
 	})
 	if err != nil {
 		log.Fatalf("Failed to connect to database: %v", err)
@@ -55,7 +56,6 @@ func main() {
 	labelHandler     := handler.NewLabelHandler(labelSvc)
 	commentHandler   := handler.NewCommentHandler(commentSvc)
 
-	// Rate limiter: 10 requests/sec, burst of 20
 	limiter := middleware.NewRateLimiter(rate.Limit(10), 20)
 
 	r := handler.NewRouter(
@@ -79,7 +79,6 @@ func main() {
 		IdleTimeout:  60 * time.Second,
 	}
 
-	// Start server in a goroutine so we can listen for shutdown signals
 	go func() {
 		log.Printf("Ally server starting on %s (env: %s)", addr, cfg.AppEnv)
 		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
@@ -87,14 +86,11 @@ func main() {
 		}
 	}()
 
-	// Block until we receive a shutdown signal
 	quit := make(chan os.Signal, 1)
 	signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
 	<-quit
 
 	log.Println("Shutting down server...")
-
-	// Give in-flight requests 30 seconds to complete
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 

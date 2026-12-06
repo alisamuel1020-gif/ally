@@ -7,8 +7,6 @@ import (
 	"github.com/joho/godotenv"
 )
 
-// Config holds all configuration for the application.
-// Values are read from environment variables at startup.
 type Config struct {
 	AppPort string
 	AppEnv  string
@@ -20,19 +18,20 @@ type Config struct {
 	DBName     string
 	DBSSLMode  string
 
-	JWTSecret string
+	JWTSecret   string
+	CORSOrigins string
+
+	// Full DSN — used when DATABASE_URL is set (Render/Neon)
+	DatabaseURL string
 }
 
-// Load reads the .env file and returns a Config struct.
-// If a variable is missing, it uses the default value provided.
 func Load() *Config {
-	// Load .env file — ignore error in production (env vars set directly)
 	if err := godotenv.Load(); err != nil {
 		log.Println("No .env file found, reading from environment")
 	}
 
 	return &Config{
-		AppPort: getEnv("APP_PORT", "8080"),
+		AppPort: getEnv("PORT", getEnv("APP_PORT", "8080")),
 		AppEnv:  getEnv("APP_ENV", "development"),
 
 		DBHost:     getEnv("DB_HOST", "localhost"),
@@ -42,11 +41,12 @@ func Load() *Config {
 		DBName:     getEnv("DB_NAME", "ally_db"),
 		DBSSLMode:  getEnv("DB_SSLMODE", "disable"),
 
-		JWTSecret: getEnv("JWT_SECRET", "changeme"),
+		JWTSecret:   getEnv("JWT_SECRET", "changeme"),
+		CORSOrigins: getEnv("CORS_ORIGINS", ""),
+		DatabaseURL: getEnv("DATABASE_URL", ""),
 	}
 }
 
-// getEnv reads an environment variable or returns a fallback value.
 func getEnv(key, fallback string) string {
 	if value, ok := os.LookupEnv(key); ok {
 		return value
