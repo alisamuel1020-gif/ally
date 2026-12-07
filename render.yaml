@@ -3,6 +3,6 @@ services:
     name: ally-api
     runtime: go
     plan: free
-    region: ohio
+    region: virginia
     buildCommand: go build -o bin/ally cmd/server/main.go
     startCommand: ./bin/ally
